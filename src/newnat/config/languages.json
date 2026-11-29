@@ -2,11 +2,24 @@
     "python": {
         "module": "tree_sitter_python",
         "factory": "language",
-        "exts": [".py", ".pyi"],
-        "functions": ["function_definition"],
-        "classes": ["class_definition"],
-        "imports": ["import_statement", "import_from_statement", "type"],
-        "identifiers": ["identifier"],
+        "exts": [
+            ".py",
+            ".pyi"
+        ],
+        "functions": [
+            "function_definition"
+        ],
+        "classes": [
+            "class_definition"
+        ],
+        "imports": [
+            "import_statement",
+            "import_from_statement",
+            "type"
+        ],
+        "identifiers": [
+            "identifier"
+        ],
         "not_var_ptype": [
             "function_definition",
             "class_definition",
@@ -20,29 +33,52 @@
             "typed_parameter",
             "literal_element"
         ],
-        "comparisons": ["comparison_operator", "boolean_operator"],
-        "if_conditions": ["if_statement"],
-        "else_conditions": ["else_statement", "else_clause"],
-        "alternative_conditions": ["elif_statement", "elif_clause"],
-        "condition_blocks": ["block"]
+        "comparisons": [
+            "comparison_operator",
+            "boolean_operator"
+        ],
+        "if_conditions": [
+            "if_statement"
+        ],
+        "else_conditions": [
+            "else_statement",
+            "else_clause"
+        ],
+        "alternative_conditions": [
+            "elif_statement",
+            "elif_clause"
+        ],
+        "condition_blocks": [
+            "block"
+        ]
     },
     "go": {
         "module": "tree_sitter_go",
         "factory": "language",
-        "exts": [".go"],
-        "functions": ["function_declaration", "method_declaration"],
+        "exts": [
+            ".go"
+        ],
+        "functions": [
+            "function_declaration",
+            "method_declaration"
+        ],
         "classes": [],
-        "imports": ["import_declaration", "type"],
-        "identifiers": ["identifier"],
+        "imports": [
+            "import_declaration",
+            "type"
+        ],
+        "identifiers": [
+            "identifier"
+        ],
         "not_var_ptype": [
             "function_declaration",
             "method_declaration",
             "call_expression",
             "import_declaration",
             "import_spec",
-            "class_declaration", 
-            "function_definition",  
-            "call", 
+            "class_declaration",
+            "function_definition",
+            "call",
             "local_function_statement",
             "package_clause",
             "type_declaration",
@@ -53,28 +89,51 @@
             "literal_element",
             "selector_expression"
         ],
-        "comparisons": ["binary_expression"],
-        "if_conditions": ["if_statement"],
-        "else_conditions": ["else"],
-        "alternative_conditions": ["if_statement"],
-        "condition_blocks": ["block"]
+        "comparisons": [
+            "binary_expression"
+        ],
+        "if_conditions": [
+            "if_statement"
+        ],
+        "else_conditions": [
+            "else"
+        ],
+        "alternative_conditions": [
+            "if_statement"
+        ],
+        "condition_blocks": [
+            "block"
+        ]
     },
     "javascript": {
         "module": "tree_sitter_javascript",
         "factory": "language",
-        "exts": [".js", ".jsx", ".mjs", ".cjs"],
+        "exts": [
+            ".js",
+            ".jsx",
+            ".mjs",
+            ".cjs"
+        ],
         "functions": [
             "function_declaration",
             "generator_function_declaration",
             "function_expression",
-            "function",             
-            "generator_function",    
+            "function",
+            "generator_function",
             "arrow_function",
             "method_definition"
         ],
-        "classes": ["class_declaration", "class"],
-        "imports": ["import_statement"],
-        "identifiers": ["identifier", "type"],
+        "classes": [
+            "class_declaration",
+            "class"
+        ],
+        "imports": [
+            "import_statement"
+        ],
+        "identifiers": [
+            "identifier",
+            "type"
+        ],
         "not_var_ptype": [
             "function_declaration",
             "function_expression",
@@ -93,10 +152,234 @@
             "statement_block",
             "literal_element"
         ],
-        "comparisons": ["binary_expression"],
-        "if_conditions": ["if_statement"],
-        "else_conditions": ["else", "else_clause"],
-        "alternative_conditions": ["if_statement", "if_clause"],
-        "condition_blocks": ["statement_block"]
+        "comparisons": [
+            "binary_expression"
+        ],
+        "if_conditions": [
+            "if_statement"
+        ],
+        "else_conditions": [
+            "else",
+            "else_clause"
+        ],
+        "alternative_conditions": [
+            "if_statement",
+            "if_clause"
+        ],
+        "condition_blocks": [
+            "statement_block"
+        ]
+    },
+    "typescript": {
+        "module": "tree_sitter_typescript",
+        "factory": "language_typescript",
+        "exts": [
+            ".ts",
+            ".mts",
+            ".cts"
+        ],
+        "functions": [
+            "function_declaration",
+            "generator_function_declaration",
+            "function_expression",
+            "function",
+            "generator_function",
+            "arrow_function",
+            "method_definition"
+        ],
+        "classes": [
+            "class_declaration",
+            "class",
+            "abstract_class_declaration"
+        ],
+        "imports": [
+            "import_statement"
+        ],
+        "identifiers": [
+            "identifier"
+        ],
+        "not_var_ptype": [
+            "function_declaration",
+            "function_expression",
+            "generator_function",
+            "generator_function_declaration",
+            "method_definition",
+            "class_declaration",
+            "abstract_class_declaration",
+            "class",
+            "call_expression",
+            "new_expression",
+            "import_statement",
+            "import_specifier",
+            "export_specifier",
+            "namespace_import",
+            "member_expression",
+            "pair",
+            "statement_block",
+            "literal_element",
+            "type_annotation",
+            "type_alias_declaration",
+            "interface_declaration",
+            "enum_declaration",
+            "enum_assignment",
+            "method_signature",
+            "abstract_method_signature",
+            "property_signature",
+            "public_field_definition",
+            "decorator",
+            "internal_module",
+            "generic_type",
+            "nested_type_identifier"
+        ],
+        "comparisons": [
+            "binary_expression"
+        ],
+        "if_conditions": [
+            "if_statement"
+        ],
+        "else_conditions": [
+            "else_clause"
+        ],
+        "alternative_conditions": [
+            "if_statement"
+        ],
+        "condition_blocks": [
+            "statement_block"
+        ],
+        "condition_types": [
+            "parenthesized_expression"
+        ]
+    },
+    "c": {
+        "module": "tree_sitter_c",
+        "factory": "language",
+        "exts": [
+            ".c",
+            ".h"
+        ],
+        "functions": [
+            "function_definition"
+        ],
+        "classes": [],
+        "imports": [
+            "preproc_include"
+        ],
+        "identifiers": [
+            "identifier"
+        ],
+        "not_var_ptype": [
+            "function_definition",
+            "function_declarator",
+            "call_expression",
+            "field_expression",
+            "preproc_include",
+            "preproc_def",
+            "preproc_function_def",
+            "preproc_params",
+            "preproc_call",
+            "preproc_arg",
+            "preproc_if",
+            "preproc_ifdef",
+            "type_definition",
+            "enumerator",
+            "case_statement",
+            "goto_statement",
+            "labeled_statement",
+            "field_declaration",
+            "macro_type_specifier"
+        ],
+        "comparisons": [
+            "binary_expression"
+        ],
+        "if_conditions": [
+            "if_statement"
+        ],
+        "else_conditions": [
+            "else_clause"
+        ],
+        "alternative_conditions": [
+            "if_statement"
+        ],
+        "condition_blocks": [
+            "compound_statement"
+        ],
+        "condition_types": [
+            "parenthesized_expression"
+        ]
+    },
+    "cpp": {
+        "module": "tree_sitter_cpp",
+        "factory": "language",
+        "exts": [
+            ".cc",
+            ".cpp",
+            ".cxx",
+            ".c++",
+            ".hpp",
+            ".hh",
+            ".hxx"
+        ],
+        "functions": [
+            "function_definition",
+            "lambda_expression"
+        ],
+        "classes": [
+            "class_specifier",
+            "struct_specifier"
+        ],
+        "imports": [
+            "preproc_include",
+            "using_declaration"
+        ],
+        "identifiers": [
+            "identifier"
+        ],
+        "not_var_ptype": [
+            "function_definition",
+            "function_declarator",
+            "call_expression",
+            "field_expression",
+            "qualified_identifier",
+            "template_function",
+            "template_type",
+            "destructor_name",
+            "operator_name",
+            "namespace_definition",
+            "using_declaration",
+            "preproc_include",
+            "preproc_def",
+            "preproc_function_def",
+            "preproc_params",
+            "preproc_call",
+            "preproc_arg",
+            "preproc_if",
+            "preproc_ifdef",
+            "type_definition",
+            "enumerator",
+            "case_statement",
+            "goto_statement",
+            "labeled_statement",
+            "field_declaration",
+            "macro_type_specifier"
+        ],
+        "comparisons": [
+            "binary_expression"
+        ],
+        "if_conditions": [
+            "if_statement"
+        ],
+        "else_conditions": [
+            "else_clause"
+        ],
+        "alternative_conditions": [
+            "if_statement"
+        ],
+        "condition_blocks": [
+            "compound_statement"
+        ],
+        "condition_types": [
+            "parenthesized_expression",
+            "condition_clause"
+        ]
     }
 }

@@ -1,7 +1,7 @@
 [project]
 name = "newnat"
-version = "0.1.1"
-description = "Add your description here"
+version = "0.2.0"
+description = "Syntax-aware, behavior-preserving code transformations (tree-sitter)"
 readme = "README.md"
 authors = [
     { name = "Mr-Duo", email = "dduong.cv.01@gmail.com" }
@@ -11,9 +11,12 @@ dependencies = [
     "numpy>=2.5.4",
     "pyyaml>=6.0.3",
     "tree-sitter>=0.26.0",
+    "tree-sitter-c>=0.23.0",
+    "tree-sitter-cpp>=0.23.0",
     "tree-sitter-go>=0.25.0",
     "tree-sitter-javascript>=0.25.0",
     "tree-sitter-python>=0.25.0",
+    "tree-sitter-typescript>=0.23.0",
 ]
 
 [project.scripts]
