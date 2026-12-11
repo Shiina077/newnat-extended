@@ -1,0 +1,8 @@
+transform: [block_swap, operand_swap, var_renaming, insert_dead_code, for_while_swap, compound_assign_expand, redundant_paren]
+continuous: false
+diff: true
+
+runs:
+  - file: [example/samples/test.c, example/samples/test.cpp, example/samples/test.ts]
+  - file: [example/samples/test.c, example/samples/test.cpp, example/samples/test.ts]
+    continuous: true

@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+import re
 
 from pathlib import Path
 from typing import Iterator, Optional
@@ -35,8 +36,32 @@ from newnat.data_models import *
 # Helpers
 # --------------------------------------------------------------------------
 
+_C_NAME_TYPES = {"identifier", "field_identifier", "qualified_identifier",
+                 "destructor_name", "operator_name", "template_function"}
+
+
+def c_family_function_name(node: Node, src: bytes) -> str:
+    """C/C++ have no `name` field: the name is nested inside `declarator` chains,
+    e.g. function_definition > pointer_declarator > function_declarator > identifier."""
+    if node.type != "function_definition":      # lambdas stay anonymous
+        return ""
+    d = node.child_by_field_name("declarator")
+    while d is not None:
+        if d.type in _C_NAME_TYPES:
+            name = text_of(d, src).replace("::", ".")
+            return re.sub(r"[^\w.~]+", "_", name)   # keep it safe for filenames
+        nxt = d.child_by_field_name("declarator")
+        if nxt is None and d.type == "parenthesized_declarator":
+            nxt = d.named_children[0] if d.named_children else None
+        d = nxt
+    return ""
+
+
 def function_name(node: Node, lang: str, src: bytes) -> str:
     """Best-effort name for a function node ('' if anonymous)."""
+    if lang in ("c", "cpp"):
+        return c_family_function_name(node, src)
+
     name_node = node.child_by_field_name("name")
     if name_node is not None:
         return text_of(name_node, src)

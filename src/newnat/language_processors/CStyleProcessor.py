@@ -97,12 +97,50 @@ class CStyleProcessor(BaseProcessor):
             return all(self._is_pure(c) for c in node.named_children)
         return False
 
-    @staticmethod
-    def _result(fn, src, new_bytes, node, original_code):
+    def _breaks_syntax(self, src: bytes, modified_src: bytes) -> bool:
+        """True if the edit turned a clean file into one with parse errors.
+        (If the original already had errors we cannot tell, so we allow the edit.)"""
+        parser = get_parser(self.language)
+        if parser.parse(src).root_node.has_error:
+            return False
+        return parser.parse(modified_src).root_node.has_error
+
+    def _result(self, fn, src, new_bytes, node, original_code):
         modified_src = replace_bytes(src, new_bytes, node.start_byte, node.end_byte)
+        if self._breaks_syntax(src, modified_src):      # reject, caller tries the next candidate
+            return bytes(src), original_code, False
         end = fn.end_byte + len(new_bytes) - (node.end_byte - node.start_byte)
         modified_code = modified_src[fn.start_byte:end].decode()
         return modified_src, modified_code, modified_code != original_code
+
+    # ----------------------------------------------------------- insert_dead_code
+    def insert_dead_code(self, fn: FunctionInfo, src: bytes) \
+        -> tuple[bytes, str, bool]:
+        """Like BaseProcessor.insert_dead_code, but the dead block is only inserted
+        right after a statement that sits directly inside a `{ ... }` block.
+        Inserting after an `if` branch would orphan its `else`; inserting after a
+        `do` body would break `do ... while`."""
+        original_src, original_code = bytes(src), fn.source
+        max_nodes = int(count_children(fn.root_node) / 4)
+        statements = extract_statement_within_size(
+            fn, src, min_node=1, max_node=max_nodes, endswith=None)
+        block_types = set(self.config["condition_blocks"])
+        anchors = [s for s in statements if s.parent is not None and s.parent.type in block_types]
+        if not statements or not anchors:
+            return original_src, original_code, False
+
+        random.shuffle(statements)
+        for body in statements:
+            anchor = random.choice(anchors)
+            dead = random.choice(self.dead_code_functions)(
+                text_of(body, src), last_line_indent(anchor, src))
+            modified_src = insert_bytes(src, dead, anchor.end_byte)
+            if self._breaks_syntax(src, modified_src):
+                continue
+            modified_code = modified_src[fn.start_byte: fn.end_byte + len(dead)].decode()
+            if modified_code != original_code:
+                return modified_src, modified_code, True
+        return original_src, original_code, False
 
     # --------------------------------------------------------------- operand_swap
     def operand_swap(self, fn: FunctionInfo, src: bytes) \
