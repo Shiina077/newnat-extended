@@ -5,7 +5,8 @@ BaseProcessor.block_swap / operand_swap rely on string-splitting operators and o
 `if (...)` being treated as a 3-child node, which only works by accident for
 parenthesized conditions. Here both transforms use tree-sitter *field names*
 (condition / consequence / alternative / left / operator / right) so they are
-exact. insert_dead_code and var_renaming are inherited unchanged.
+exact. insert_dead_code adds C-family jump/scope safety rules; var_renaming is
+inherited unchanged.
 """
 import random
 
@@ -76,6 +77,14 @@ class CStyleProcessor(BaseProcessor):
     FOR_TYPES = {"for_statement"}
     WHILE_TYPES = {"while_statement"}
     CONTINUE_TYPES = {"continue_statement"}
+    # --- insert_dead_code safety (C/C++ and TS node names) ---
+    CASE_TYPES = {"case_statement", "switch_case", "switch_default"}
+    LABEL_TYPES = {"labeled_statement", "goto_statement"}
+    BREAK_TYPES = {"break_statement"}
+    LOOP_TYPES = {"for_statement", "while_statement", "do_statement",
+                  "for_range_loop", "for_in_statement"}
+    SWITCH_TYPES = {"switch_statement"}
+    PREPROC_ALT_TYPES = {"preproc_else", "preproc_elif"}
     # C/C++ use `assignment_expression`, TS/JS use `augmented_assignment_expression`;
     # the operator check (COMPOUND_OPS) filters out plain `=`.
     COMPOUND_NODE_TYPES = {"assignment_expression", "augmented_assignment_expression"}
@@ -114,25 +123,112 @@ class CStyleProcessor(BaseProcessor):
         return modified_src, modified_code, modified_code != original_code
 
     # ----------------------------------------------------------- insert_dead_code
+    def _jumps_out(self, body) -> bool:
+        """True if `body` contains a jump whose target lies outside `body`:
+        `break` / `continue` not enclosed by a loop/switch inside `body`, a `case`
+        label not enclosed by a switch inside `body`, or any goto label/goto."""
+        funcs = set(self.config["functions"])
+
+        def walk(n, in_loop: bool, in_switch: bool) -> bool:
+            if n is not body and n.type in funcs:
+                return False                      # nested lambda: own jump scope
+            if n.type in self.LABEL_TYPES:
+                return True
+            if n.type in self.BREAK_TYPES and not (in_loop or in_switch):
+                return True
+            if n.type in self.CONTINUE_TYPES and not in_loop:
+                return True
+            if n.type in self.CASE_TYPES and not in_switch:
+                return True
+            loop = in_loop or n.type in self.LOOP_TYPES
+            switch = in_switch or n.type in self.SWITCH_TYPES
+            return any(walk(c, loop, switch) for c in n.children)
+
+        return walk(body, False, False)
+
+    def _has_unfixable_jump(self, body) -> bool:
+        """Jumps that no dead wrapper can make legal: goto labels (duplicate label)
+        and `case` labels outside a switch (duplicate case / jump target)."""
+        funcs = set(self.config["functions"])
+
+        def walk(n, in_switch: bool) -> bool:
+            if n is not body and n.type in funcs:
+                return False
+            if n.type in self.LABEL_TYPES:
+                return True
+            if n.type in self.CASE_TYPES and not in_switch:
+                return True
+            switch = in_switch or n.type in self.SWITCH_TYPES
+            return any(walk(c, switch) for c in n.children)
+
+        return walk(body, False)
+
+    def _visible_at(self, body, anchor) -> bool:
+        """True if every local visible at `body` is still visible right after
+        `anchor`: body ends no later than anchor, is not an ancestor of anchor,
+        and body's enclosing block is anchor's block or an outer block of it,
+        with no function/lambda boundary in between."""
+        if body.end_byte > anchor.end_byte:
+            return False
+        if body != anchor and body.start_byte <= anchor.start_byte and body.end_byte >= anchor.end_byte:
+            return False                          # body encloses anchor
+        funcs = set(self.config["functions"])
+        blk, n = body.parent, anchor.parent
+        while n is not None and n != blk:
+            if n.type in funcs:
+                return False                      # crossed into a lambda / nested fn
+            if n.type in self.PREPROC_ALT_TYPES:
+                # An #else / #elif is mutually exclusive with the preceding
+                # #if / #ifdef / #elif chain it belongs to.
+                p = n.parent
+                while p is not None:
+                    if p == blk:
+                        return False
+                    if p.type != "preproc_elif":
+                        break
+                    p = p.parent
+            n = n.parent
+        return n is not None and n == blk
+
+    def _is_switch_body(self, block) -> bool:
+        return block.parent is not None and block.parent.type in self.SWITCH_TYPES
+
     def insert_dead_code(self, fn: FunctionInfo, src: bytes) \
         -> tuple[bytes, str, bool]:
-        """Like BaseProcessor.insert_dead_code, but the dead block is only inserted
-        right after a statement that sits directly inside a `{ ... }` block.
-        Inserting after an `if` branch would orphan its `else`; inserting after a
-        `do` body would break `do ... while`."""
+        """Insert a never-executed block that contains a copy of an existing statement.
+
+        Safety rules (C/C++/TS):
+        * anchor: a statement directly inside a `{ ... }` block (inserting after an
+          `if` branch would orphan its `else`; after a `do` body would break
+          `do ... while`), never a `case` label and never directly in a switch body;
+        * body: never a `case` label, never containing goto labels / gotos;
+        * body must be in scope at the anchor (`_visible_at`), so it never refers
+          to a local declared later, in a sibling scope, or across a lambda;
+        * if body contains `break`/`continue` aimed outside itself, only a dead
+          loop wrapper is used, so the jump binds to that dead loop."""
         original_src, original_code = bytes(src), fn.source
         max_nodes = int(count_children(fn.root_node) / 4)
         statements = extract_statement_within_size(
             fn, src, min_node=1, max_node=max_nodes, endswith=None)
         block_types = set(self.config["condition_blocks"])
-        anchors = [s for s in statements if s.parent is not None and s.parent.type in block_types]
-        if not statements or not anchors:
+        anchors = [s for s in statements
+                   if s.parent is not None and s.parent.type in block_types
+                   and s.type not in self.CASE_TYPES
+                   and not self._is_switch_body(s.parent)]
+        bodies = [s for s in statements
+                  if s.type not in self.CASE_TYPES and not self._has_unfixable_jump(s)]
+        if not bodies or not anchors:
             return original_src, original_code, False
 
-        random.shuffle(statements)
-        for body in statements:
-            anchor = random.choice(anchors)
-            dead = random.choice(self.dead_code_functions)(
+        loop_wrappers = [self.parterns.get_dead_for_loop, self.parterns.get_dead_while_loop]
+        random.shuffle(bodies)
+        for body in bodies:
+            valid = [a for a in anchors if self._visible_at(body, a)]
+            if not valid:
+                continue
+            anchor = random.choice(valid)
+            wrappers = loop_wrappers if self._jumps_out(body) else self.dead_code_functions
+            dead = random.choice(wrappers)(
                 text_of(body, src), last_line_indent(anchor, src))
             modified_src = insert_bytes(src, dead, anchor.end_byte)
             if self._breaks_syntax(src, modified_src):
